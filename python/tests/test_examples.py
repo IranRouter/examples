@@ -19,10 +19,10 @@ PYTHON_DIR = Path(__file__).resolve().parent.parent
 if str(PYTHON_DIR) not in sys.path:
     sys.path.insert(0, str(PYTHON_DIR))
 
-import function_calling  # noqa: E402
-import list_models  # noqa: E402
-import quickstart  # noqa: E402
-import stream  # noqa: E402
+import function_calling
+import list_models
+import quickstart
+import stream
 
 
 class FakeCompletions:
@@ -51,32 +51,40 @@ class FakeClient:
 
 class ConfigValidationTests(unittest.TestCase):
     def test_missing_api_key_raises_value_error(self):
-        with mock.patch.dict(os.environ, {"IRANROUTER_API_KEY": ""}, clear=False):
-            with self.assertRaises(ValueError):
-                quickstart.get_api_key()
+        with (
+            mock.patch.dict(os.environ, {"IRANROUTER_API_KEY": ""}, clear=False),
+            self.assertRaises(ValueError),
+        ):
+            quickstart.get_api_key()
 
     def test_whitespace_api_key_raises_value_error(self):
-        with mock.patch.dict(os.environ, {"IRANROUTER_API_KEY": "   "}, clear=False):
-            with self.assertRaises(ValueError):
-                quickstart.get_api_key()
+        with (
+            mock.patch.dict(os.environ, {"IRANROUTER_API_KEY": "   "}, clear=False),
+            self.assertRaises(ValueError),
+        ):
+            quickstart.get_api_key()
 
     def test_insecure_http_base_url_rejected(self):
-        with mock.patch.dict(
-            os.environ,
-            {"IRANROUTER_BASE_URL": "http://example.com/v1"},
-            clear=False,
+        with (
+            mock.patch.dict(
+                os.environ,
+                {"IRANROUTER_BASE_URL": "http://example.com/v1"},
+                clear=False,
+            ),
+            self.assertRaises(ValueError),
         ):
-            with self.assertRaises(ValueError):
-                quickstart.get_base_url()
+            quickstart.get_base_url()
 
     def test_base_url_with_credentials_rejected(self):
-        with mock.patch.dict(
-            os.environ,
-            {"IRANROUTER_BASE_URL": "https://user:pass@iranrouter.com/v1"},
-            clear=False,
+        with (
+            mock.patch.dict(
+                os.environ,
+                {"IRANROUTER_BASE_URL": "https://user:pass@iranrouter.com/v1"},
+                clear=False,
+            ),
+            self.assertRaises(ValueError),
         ):
-            with self.assertRaises(ValueError):
-                quickstart.get_base_url()
+            quickstart.get_base_url()
 
     def test_loopback_http_base_url_allowed(self):
         for url in (
@@ -270,6 +278,34 @@ class FunctionCallingTests(unittest.TestCase):
                 client=fake,
                 model="m",
                 prompt="Bad args",
+                tool_handlers={"get_weather": lambda city: {"city": city}},
+                max_turns=2,
+            )
+
+    def test_rejects_non_object_json_arguments(self):
+        def handler(**_):
+            tool_call = SimpleNamespace(
+                id="call_list",
+                function=SimpleNamespace(name="get_weather", arguments='["Tehran"]'),
+            )
+            return SimpleNamespace(
+                choices=[
+                    SimpleNamespace(
+                        message=SimpleNamespace(
+                            role="assistant",
+                            content=None,
+                            tool_calls=[tool_call],
+                        )
+                    )
+                ]
+            )
+
+        fake = FakeClient(completion_handler=handler)
+        with self.assertRaises(TypeError):
+            function_calling.run_tool_loop(
+                client=fake,
+                model="m",
+                prompt="Non-object args",
                 tool_handlers={"get_weather": lambda city: {"city": city}},
                 max_turns=2,
             )

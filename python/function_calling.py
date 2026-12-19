@@ -138,7 +138,7 @@ def run_tool_loop(
             except json.JSONDecodeError as exc:
                 raise ValueError(f"Invalid JSON arguments for tool {name!r}") from exc
             if not isinstance(args, dict):
-                raise ValueError(f"Tool arguments for {name!r} must be a JSON object")
+                raise TypeError(f"Tool arguments for {name!r} must be a JSON object")
 
             try:
                 result = tool_handlers[name](**args)
