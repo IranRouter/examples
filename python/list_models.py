@@ -1,12 +1,63 @@
 # Lists exactly the models your key can call (on the free plan, pick from this list).
+# pip install -r python/requirements.txt
+# export IRANROUTER_API_KEY="ir-..."
+from __future__ import annotations
+
+import ipaddress
 import os
+from urllib.parse import urlparse
 
-from openai import OpenAI
+DEFAULT_BASE_URL = "https://iranrouter.com/v1"
+DEFAULT_TIMEOUT_SECONDS = 30.0
 
-client = OpenAI(
-    api_key=os.environ["IRANROUTER_API_KEY"],
-    base_url="https://iranrouter.com/v1",
-)
 
-for m in client.models.list():
-    print(m.id)
+def _is_loopback(hostname: str | None) -> bool:
+    if not hostname:
+        return False
+    if hostname.lower() == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(hostname).is_loopback
+    except ValueError:
+        return False
+
+
+def get_api_key() -> str:
+    api_key = os.environ.get("IRANROUTER_API_KEY", "").strip()
+    if not api_key:
+        raise ValueError("IRANROUTER_API_KEY is required")
+    return api_key
+
+
+def get_base_url() -> str:
+    raw = os.environ.get("IRANROUTER_BASE_URL", DEFAULT_BASE_URL).strip() or DEFAULT_BASE_URL
+    parsed = urlparse(raw)
+    if not parsed.netloc:
+        raise ValueError("Invalid IRANROUTER_BASE_URL: missing host")
+    if parsed.username or parsed.password:
+        raise ValueError("Invalid IRANROUTER_BASE_URL: embedded credentials are not allowed")
+    scheme = parsed.scheme.lower()
+    if scheme == "http" and not _is_loopback(parsed.hostname):
+        raise ValueError("IRANROUTER_BASE_URL must use HTTPS (HTTP is only allowed for loopback hosts)")
+    if scheme not in {"http", "https"}:
+        raise ValueError("IRANROUTER_BASE_URL must use HTTPS (HTTP is only allowed for loopback hosts)")
+    return f"{scheme}://{parsed.netloc}{parsed.path.rstrip('/')}"
+
+
+def create_client():
+    from openai import OpenAI
+
+    return OpenAI(
+        api_key=get_api_key(),
+        base_url=get_base_url(),
+        timeout=DEFAULT_TIMEOUT_SECONDS,
+    )
+
+
+def fetch_model_ids(client) -> list[str]:
+    return sorted({m.id for m in client.models.list() if getattr(m, "id", "")})
+
+
+if __name__ == "__main__":
+    for model_id in fetch_model_ids(create_client()):
+        print(model_id)

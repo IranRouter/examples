@@ -1,0 +1,19 @@
+title = "IranRouter Examples Gitleaks Config"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "iranrouter-api-key"
+description = "Detected a potential IranRouter API key"
+regex = '''\bir-[A-Za-z0-9_-]{20,}\b'''
+keywords = ["ir-"]
+
+[allowlist]
+description = "Allow placeholder example keys"
+regexes = [
+  '''ir-\.\.\.''',
+  '''ir-test-[A-Za-z0-9_-]+''',
+  '''ir-unit-key''',
+  '''ir-super-secret-value-123456''',
+]

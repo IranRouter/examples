@@ -1,0 +1,115 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  secret-scan:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install gitleaks v8.30.1 (SHA256 verified)
+        run: |
+          set -euo pipefail
+          ARCHIVE="gitleaks_8.30.1_linux_x64.tar.gz"
+          URL="https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/${ARCHIVE}"
+          curl -fsSL -o "${ARCHIVE}" "${URL}"
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  ${ARCHIVE}" | sha256sum -c -
+          tar -xzf "${ARCHIVE}" gitleaks
+          sudo install -m 0755 gitleaks /usr/local/bin/gitleaks
+          rm -f "${ARCHIVE}" gitleaks
+      - name: Scan repository history
+        run: gitleaks git --config .gitleaks.toml --redact --verbose
+
+  python:
+    name: Python tests & lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Compile check
+        run: python3 -m py_compile python/*.py python/tests/*.py
+      - name: Run offline unit tests
+        run: python3 -m unittest discover -s python/tests -v
+      - name: Install ruff & check lint
+        run: |
+          python3 -m pip install --disable-pip-version-check --upgrade pip
+          python3 -m pip install --disable-pip-version-check ruff
+          ruff check python
+
+  node:
+    name: Node.js tests & syntax check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: "24"
+      - name: Syntax check
+        run: |
+          for file in node/*.mjs node/tests/*.mjs; do
+            node --check "${file}"
+          done
+      - name: Run offline unit tests
+        working-directory: node
+        run: npm test
+
+  go:
+    name: Go vet, race tests, build & govulncheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: go
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: go/go.mod
+          cache: false
+      - name: Check formatting
+        run: |
+          UNFORMATTED="$(gofmt -l .)"
+          if [ -n "${UNFORMATTED}" ]; then
+            echo "Files need gofmt:"
+            echo "${UNFORMATTED}"
+            exit 1
+          fi
+      - name: Run go vet
+        run: go vet ./...
+      - name: Run tests with race detector
+        run: go test -race -count=1 -v ./...
+      - name: Build all commands
+        run: go build ./...
+      - uses: golang/govulncheck-action@v1.1.0
+        with:
+          repo-checkout: false
+          cache: false
+          go-version-file: go/go.mod
+          work-dir: go
+          check-latest: false

@@ -14,3 +14,17 @@ claude
 - The free plan does not include this model: use a key set to pay-as-you-go (dashboard, **Keys**) with a topped-up wallet.
 
 Full guide: [iranrouter.com/en/docs/guides/tools/claude-code](https://iranrouter.com/en/docs/guides/tools/claude-code?utm_source=github&utm_medium=referral&utm_campaign=evergreen-examples-repo&utm_content=claude-code-guide)
+
+---
+
+<div dir="rtl">
+
+## اتصال Claude Code به ایران‌روتر (فارسی)
+
+Claude Code از نشانی پایهٔ `/anthropic` استفاده می‌کند (نه `/v1`) و خودش `/v1/messages` را به انتهای آن اضافه می‌کند.
+
+- مقدار `ANTHROPIC_MODEL` باید یکی از شناسه‌های دقیق صفحهٔ مدل‌ها باشد.
+- این مدل در پلن رایگان نیست؛ از کلید اعتباری (پرداخت به‌ازای مصرف) با کیف پول شارژشده استفاده کنید.
+- [راهنمای کامل فارسی](https://iranrouter.com/fa/docs/guides/tools/claude-code?utm_source=github&utm_medium=referral&utm_campaign=evergreen-examples-repo&utm_content=claude-code-guide-fa)
+
+</div>

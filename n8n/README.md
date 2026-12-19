@@ -18,3 +18,16 @@ If it does not work:
 Before leaving a workflow running, give it its own key with a daily budget: a broken loop can send hundreds of requests in minutes.
 
 Full guide: [iranrouter.com/en/docs/guides/tools/n8n](https://iranrouter.com/en/docs/guides/tools/n8n?utm_source=github&utm_medium=referral&utm_campaign=evergreen-examples-repo&utm_content=n8n-guide)
+
+---
+
+<div dir="rtl">
+
+## اتصال n8n به ایران‌روتر (فارسی)
+
+از Credential رسمی **OpenAI** در n8n استفاده کنید و فقط `API Key` (`ir-...`) و `Base URL` (`https://iranrouter.com/v1` — بدون `/chat/completions`) را تنظیم کنید.
+
+- برای جلوگیری از مصرف ناخواسته در حلقه‌های خطادار، برای هر workflow یک کلید جداگانه با سقف بودجهٔ روزانه بسازید.
+- [راهنمای کامل فارسی](https://iranrouter.com/fa/docs/guides/tools/n8n?utm_source=github&utm_medium=referral&utm_campaign=evergreen-examples-repo&utm_content=n8n-guide-fa)
+
+</div>

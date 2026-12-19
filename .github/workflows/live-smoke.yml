@@ -1,0 +1,50 @@
+name: Live API Smoke Test (Manual)
+
+# Strictly opt-in: never runs automatically on push or pull_request.
+# Configure repository credentials before triggering:
+#   Secret:   IRANROUTER_API_KEY
+#   Variable: IRANROUTER_TEXT_MODEL (optional, defaults to deepseek/deepseek-v4-flash:free)
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: "Optional text model override (leave blank to use IRANROUTER_TEXT_MODEL or free default)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  smoke-test:
+    name: Minimal text & models smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      IRANROUTER_API_KEY: ${{ secrets.IRANROUTER_API_KEY }}
+      IRANROUTER_MODEL: ${{ inputs.model || vars.IRANROUTER_TEXT_MODEL || 'deepseek/deepseek-v4-flash:free' }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: go/go.mod
+      - name: Verify API key secret is configured
+        run: |
+          if [ -z "${IRANROUTER_API_KEY}" ]; then
+            echo "::error::Set IRANROUTER_API_KEY in GitHub Secrets before running this workflow."
+            exit 1
+          fi
+      - name: Check /v1/models
+        working-directory: go
+        run: go run ./cmd/list-models | head -n 10
+      - name: Run tiny chat completion (max_tokens=32)
+        run: |
+          set -euo pipefail
+          PAYLOAD="$(python3 -c 'import json, os; print(json.dumps({"model": os.environ["IRANROUTER_MODEL"], "max_tokens": 32, "messages": [{"role": "user", "content": "Reply with OK."}]}))')"
+          curl -fsS --max-time 30 https://iranrouter.com/v1/chat/completions \
+            -H "Authorization: Bearer ${IRANROUTER_API_KEY}" \
+            -H "Content-Type: application/json" \
+            -d "${PAYLOAD}" \
+            | python3 -c 'import json, sys; data = json.load(sys.stdin); print(data["choices"][0]["message"]["content"])'
