@@ -23,7 +23,7 @@ Full guide: [iranrouter.com/en/docs/guides/tools/n8n](https://iranrouter.com/en/
 
 <div dir="rtl">
 
-## اتصال n8n به ایران‌روتر (فارسی)
+## اتصال n8n به ایران روتر (فارسی)
 
 از Credential رسمی **OpenAI** در n8n استفاده کنید و فقط `API Key` (`ir-...`) و `Base URL` (`https://iranrouter.com/v1` — بدون `/chat/completions`) را تنظیم کنید.
 

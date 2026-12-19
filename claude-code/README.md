@@ -19,7 +19,7 @@ Full guide: [iranrouter.com/en/docs/guides/tools/claude-code](https://iranrouter
 
 <div dir="rtl">
 
-## اتصال Claude Code به ایران‌روتر (فارسی)
+## اتصال Claude Code به ایران روتر (فارسی)
 
 Claude Code از نشانی پایهٔ `/anthropic` استفاده می‌کند (نه `/v1`) و خودش `/v1/messages` را به انتهای آن اضافه می‌کند.
 
