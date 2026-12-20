@@ -1,3 +1,7 @@
+<p align="center">
+  <a href="https://iranrouter.github.io/"><img src="./assets/icon.svg" alt="IranRouter Examples" width="64" height="64"></a>
+</p>
+
 # IranRouter examples
 
 Code examples for the [IranRouter](https://iranrouter.com/en?utm_source=github&utm_medium=referral&utm_campaign=evergreen-examples-repo&utm_content=readme-intro) API.
